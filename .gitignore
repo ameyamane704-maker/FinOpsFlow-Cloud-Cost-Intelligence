@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Raw datasets
+Data/
+
+# DuckDB database
+database/
+*.duckdb
+*.duckdb.wal
