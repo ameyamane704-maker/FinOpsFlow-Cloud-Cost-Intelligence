@@ -1,5 +1,5 @@
-# Recommended: Python 3.12 (64-bit)
 # Compatible version ranges for the FinOpsFlow MVP
+Python 3.12 (64-bit)
 pandas>=2.2,<4.0
 numpy>=1.26,<3.0
 pyarrow>=18.0,<27.0
