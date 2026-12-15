@@ -1,4 +1,4 @@
-# Data Dictionary: finops_billing_data.csv
+# finops billing data.csv
 
 Last updated: 15 December 2026
 
@@ -88,3 +88,7 @@ Cloud billing line items. One row is one charge, identified by Id. The column na
 5. Negative values occur in costs and quantities. Some may be credits or adjustments; check before excluding them.
 6. ServiceCategory has stray values such as Others (next to Other) and GCP.
 7. Cost is not always price × quantity: this holds within tolerance for about 97% of rows for list and contracted cost.
+
+---
+
+**Note:** The data quality issues listed above have been fixed.
