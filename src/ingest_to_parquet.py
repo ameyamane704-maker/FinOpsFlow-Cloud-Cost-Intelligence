@@ -38,8 +38,7 @@ def ingest_and_standardize(csv_path: str, parquet_path: str) -> None:
     ]
     for col in date_columns:
         if col in df.columns:
-            df[col] = pd.to_datetime(df[col], dayfirst=True, errors="coerce")
-
+            df[col] = pd.to_datetime(df[col], format="%d-%m-%Y %H.%M", errors="coerce")
     # 5. Apply FinOps domain defaults for expected NULL columns
     null_fill_rules = {
         "ChargeClass": "Standard",
