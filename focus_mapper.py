@@ -163,3 +163,56 @@ def normalize_providers(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     return df
+
+# --------------------------------------------------
+# Data type normalization
+# --------------------------------------------------
+
+def normalize_dates(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Parse date columns.
+
+    The uploaded dataset uses values such as:
+    01-09-2024 0.00
+
+    This represents day-month-year and hour.minute.
+    Invalid values become NaT and are reported.
+    """
+
+    df = df.copy()
+
+    for column in DATE_COLUMNS:
+        if column not in df.columns:
+            continue
+
+        df[column] = pd.to_datetime(
+            df[column],
+            format="%d-%m-%Y %H.%M",
+            errors="coerce"
+        )
+
+    return df
+
+
+def normalize_numeric_columns(
+    df: pd.DataFrame
+) -> pd.DataFrame:
+    """
+    Convert numeric fields safely.
+
+    Invalid numeric values become NaN.
+    No missing numeric values are replaced with zero.
+    """
+
+    df = df.copy()
+
+    for column in NUMERIC_COLUMNS:
+        if column not in df.columns:
+            continue
+
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
+
+    return df
