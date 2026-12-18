@@ -44,12 +44,18 @@ queries = {
 """,
 
     "Account Spend Analysis": """
-        SELECT
-            SubAccountName,
-            SUM(BilledCost) AS total_billed_cost
-        FROM billing_raw
-        GROUP BY SubAccountName
-    """
+    SELECT
+        ProviderName,
+        BillingAccountId,
+        BillingAccountName,
+        SUM(BilledCost) AS total_billed_cost,
+        SUM(EffectiveCost) AS total_effective_cost
+    FROM analytics.cloud_billing
+    GROUP BY
+        ProviderName,
+        BillingAccountId,
+        BillingAccountName
+"""
 }
 
 # Benchmark settings
