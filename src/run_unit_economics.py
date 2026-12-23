@@ -1,4 +1,5 @@
-﻿from pathlib import Path
+﻿
+from pathlib import Path
 import duckdb
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
@@ -6,6 +7,54 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 DB_PATH = PROJECT_DIR / "database" / "finops_test.duckdb"
 TELEMETRY_PATH = PROJECT_DIR / "Data" / "parquet" / "daily_telemetry.parquet"
 SQL_PATH = PROJECT_DIR / "sql" / "unit_economics.sql"
+
+
+def validate_data(con):
+    print("\nRunning data quality validations...")
+
+    billing_count = con.execute(
+        "SELECT COUNT(*) FROM billing_raw"
+    ).fetchone()[0]
+
+    telemetry_count = con.execute(
+        "SELECT COUNT(*) FROM telemetry_raw"
+    ).fetchone()[0]
+
+    unmatched_dates = con.execute("""
+        SELECT COUNT(*)
+        FROM (
+            SELECT DISTINCT CAST(b.ChargePeriodStart AS DATE) AS UsageDate
+            FROM billing_raw b
+            LEFT JOIN telemetry_raw t
+                ON CAST(b.ChargePeriodStart AS DATE) = t.UsageDate
+            WHERE t.UsageDate IS NULL
+        )
+    """).fetchone()[0]
+
+    invalid_telemetry = con.execute("""
+        SELECT COUNT(*)
+        FROM telemetry_raw
+        WHERE DailyActiveUsers IS NULL
+           OR DailyActiveUsers = 0
+           OR ApiRequests IS NULL
+           OR ApiRequests = 0
+    """).fetchone()[0]
+
+    print(f"Billing records: {billing_count}")
+    print(f"Telemetry records: {telemetry_count}")
+    print(f"Unmatched billing dates: {unmatched_dates}")
+    print(f"Invalid telemetry records: {invalid_telemetry}")
+
+    if billing_count == 0 or telemetry_count == 0:
+        raise ValueError("Billing or telemetry table is empty.")
+
+    if unmatched_dates > 0:
+        raise ValueError("Some billing dates have no matching telemetry.")
+
+    if invalid_telemetry > 0:
+        raise ValueError("Invalid telemetry records found.")
+
+    print("All data quality validations passed.")
 
 
 def main():
@@ -29,6 +78,8 @@ def main():
         ).fetchone()[0]
 
         print(f"Telemetry records loaded: {telemetry_count}")
+
+        validate_data(con)
 
         print("\nExecuting unit economics SQL...")
         sql_code = SQL_PATH.read_text(encoding="utf-8-sig")
