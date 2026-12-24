@@ -1,3 +1,7 @@
+streamlit>=1.40
+plotly>=5.20
+pandas>=2.0
+numpy>=1.26
 # Compatible version ranges for the FinOpsFlow MVP
 #Python 3.12 (64-bit)
 pandas>=2.2,<4.0
