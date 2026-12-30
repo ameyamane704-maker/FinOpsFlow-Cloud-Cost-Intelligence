@@ -1,6 +1,7 @@
 import datetime
 import json
 from pathlib import Path
+import duckdb
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -185,3 +186,41 @@ st.info(
     "refunds, or committed-use discounts applied on those dates—reviewing these spikes helps distinguish real spend "
     "anomalies from scheduled billing adjustments."
 )
+st.markdown("---")
+st.subheader("DuckDB OLAP Analytics: Provider & Credit Drilldown")
+
+parquet_path = Path("data/parquet/finops_clean.parquet")
+drilldown_sql_path = Path("sql/provider_drilldown.sql")
+monthly_sql_path = Path("sql/monthly_spend_trends.sql")
+
+if parquet_path.exists() and drilldown_sql_path.exists():
+    con = duckdb.connect()
+    try:
+        drilldown_stmts = [
+            s.strip() for s in drilldown_sql_path.read_text(encoding="utf-8").split(";") if s.strip()
+        ]
+        col1, col2 = st.columns(2)
+        with col1:
+            st.markdown("**Provider Cost & Credit Summary**")
+            if len(drilldown_stmts) >= 1:
+                provider_df = con.execute(drilldown_stmts[0]).df()
+                st.dataframe(provider_df, use_container_width=True, hide_index=True)
+
+        with col2:
+            st.markdown("**Top 10 Services by EffectiveCost**")
+            if len(drilldown_stmts) >= 2:
+                services_df = con.execute(drilldown_stmts[1]).df()
+                st.dataframe(services_df, use_container_width=True, hide_index=True)
+
+        if monthly_sql_path.exists():
+            monthly_stmts = [
+                s.strip() for s in monthly_sql_path.read_text(encoding="utf-8").split(";") if s.strip()
+            ]
+            if len(monthly_stmts) >= 1:
+                st.markdown("**Monthly Spend & Credits/Refunds Summary**")
+                monthly_df = con.execute(monthly_stmts[0]).df()
+                st.dataframe(monthly_df, use_container_width=True, hide_index=True)
+    finally:
+        con.close()
+else:
+    st.info("Run the pipeline first so `data/parquet/finops_clean.parquet` and SQL files are available.")
