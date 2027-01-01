@@ -116,7 +116,7 @@ with col_left:
             )
         )
     fig_trend.update_layout(height=360, margin=dict(l=20, r=20, t=20, b=20), yaxis_title="Effective Cost ($)")
-    st.plotly_chart(fig_trend, use_container_width=True)
+    st.plotly_chart(fig_trend, width="stretch")
     st.caption("Showing zoomed-in active billing window by default (Sept 2024). Expand the sidebar Date Range to include the earlier March 2024 record.")
 
 with col_right:
@@ -129,7 +129,7 @@ with col_right:
         )
         fig_prov = px.bar(prov_df, x="ProviderName", y="EffectiveCost", color="ProviderName", text_auto=".2f")
         fig_prov.update_layout(height=360, showlegend=False, margin=dict(l=20, r=20, t=20, b=20), yaxis_title="Effective Cost ($)")
-        st.plotly_chart(fig_prov, use_container_width=True)
+        st.plotly_chart(fig_prov, width="stretch")
     else:
         st.info("No provider breakdown available for the current filter.")
 
@@ -140,7 +140,7 @@ with col_a:
     st.subheader("Unit Economics Trend (Cost / User)")
     fig_unit = px.line(filtered_daily, x="UsageDate", y="CostPerUser", markers=True)
     fig_unit.update_layout(height=320, margin=dict(l=20, r=20, t=20, b=20), yaxis_title="Cost per User ($)")
-    st.plotly_chart(fig_unit, use_container_width=True)
+    st.plotly_chart(fig_unit, width="stretch")
 
 with col_b:
     st.subheader("Top 5 Costliest Services")
@@ -154,7 +154,7 @@ with col_b:
         )
         fig_svc = px.bar(svc_df, x="EffectiveCost", y="ServiceName", orientation="h", text_auto=".2f")
         fig_svc.update_layout(height=320, margin=dict(l=20, r=20, t=20, b=20), xaxis_title="Effective Cost ($)", yaxis_title="")
-        st.plotly_chart(fig_svc, use_container_width=True)
+        st.plotly_chart(fig_svc, width="stretch")
     else:
         st.info("Service-level column (`ServiceName`) not found in billing dataset.")
 
@@ -170,7 +170,7 @@ if not anoms.empty:
     display_df["CostPerUser"] = display_df["CostPerUser"].round(4)
     display_df["AnomalyScore"] = display_df["AnomalyScore"].round(4)
 
-    st.dataframe(display_df, use_container_width=True, hide_index=True)
+    st.dataframe(display_df, width="stretch", hide_index=True)
     csv_bytes = display_df.to_csv(index=False).encode("utf-8")
     st.download_button(
         label="⬇️ Download Anomaly Report (CSV)",
@@ -204,13 +204,31 @@ if parquet_path.exists() and drilldown_sql_path.exists():
             st.markdown("**Provider Cost & Credit Summary**")
             if len(drilldown_stmts) >= 1:
                 provider_df = con.execute(drilldown_stmts[0]).df()
-                st.dataframe(provider_df, use_container_width=True, hide_index=True)
+                st.dataframe(provider_df, width="stretch", hide_index=True)
+
+                st.markdown("**Provider Net EffectiveCost Chart**")
+                cost_col = next(
+                    (c for c in provider_df.columns if "cost" in c.lower()), None
+                )
+                provider_col = next(
+                    (c for c in provider_df.columns if "provider" in c.lower()), None
+                )
+                if cost_col and provider_col:
+                    fig_provider = px.bar(
+                        provider_df,
+                        x=provider_col,
+                        y=cost_col,
+                        color=provider_col,
+                        text_auto=".2f",
+                        title="Net EffectiveCost by Cloud Provider ($)",
+                    )
+                    st.plotly_chart(fig_provider, width="stretch")
 
         with col2:
             st.markdown("**Top 10 Services by EffectiveCost**")
             if len(drilldown_stmts) >= 2:
                 services_df = con.execute(drilldown_stmts[1]).df()
-                st.dataframe(services_df, use_container_width=True, hide_index=True)
+                st.dataframe(services_df, width="stretch", hide_index=True)
 
         if monthly_sql_path.exists():
             monthly_stmts = [
@@ -219,7 +237,7 @@ if parquet_path.exists() and drilldown_sql_path.exists():
             if len(monthly_stmts) >= 1:
                 st.markdown("**Monthly Spend & Credits/Refunds Summary**")
                 monthly_df = con.execute(monthly_stmts[0]).df()
-                st.dataframe(monthly_df, use_container_width=True, hide_index=True)
+                st.dataframe(monthly_df, width="stretch", hide_index=True)
     finally:
         con.close()
 else:
